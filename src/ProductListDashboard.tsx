@@ -21,6 +21,7 @@ const ProductListDashboard = () => {
   const dispatch = useDispatch<AppDispatch>();
   const { products, categories, loading, hasMore, searchTerm, selectedCategory } =
     useSelector((state: RootState) => state.products);
+  const [searchQuery, setSearchQuery] = React.useState("");
 
   useEffect(() => {
     console.log("ProductListDashboard mounted, fetching initial data");
@@ -30,6 +31,7 @@ const ProductListDashboard = () => {
 
   const handleSearch = useCallback(
     (query: string) => {
+      setSearchQuery(query);
       if (query.trim().length > 0) {
         dispatch(searchProducts(query));
       } else {
@@ -42,6 +44,7 @@ const ProductListDashboard = () => {
 
   const handleCategorySelect = useCallback(
     (category: string | null) => {
+      setSearchQuery(""); // Clear search bar when chip is clicked
       if (category) {
         dispatch(filterByCategory(category));
       } else {
@@ -61,39 +64,43 @@ const ProductListDashboard = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <SearchBar onSearch={handleSearch} />
+      <SearchBar onSearch={handleSearch} query={searchQuery} setQuery={setSearchQuery} />
       <CategoryFilter categories={categories} onSelectCategory={handleCategorySelect} />
 
       {loading && products.length === 0 ? (
         <ActivityIndicator size="large" style={styles.loader} />
+      ) : products.length === 0 ? (
+        <View style={styles.noProductContainer}>
+          <Text style={styles.noProductText}>No product found</Text>
+        </View>
       ) : (
         <FlatList
-  data={products}
-  keyExtractor={(item, index) => {
-    return item.id.toString();
-  }}
-  numColumns={2}
-  renderItem={({ item, index }) => {
-    if (!item || typeof item !== "object") {
-      console.warn("Invalid product item:", item);
-      return null;
-    }
-    return <ProductCard product={item} />;
-  }}
-  contentContainerStyle={styles.list}
-  onEndReached={loadMore}
-  onEndReachedThreshold={0.5}
-  ListFooterComponent={
-    loading && products.length > 0 ? <Loader /> : null
-  }
-  initialNumToRender={10}
-  removeClippedSubviews={true}
-  getItemLayout={(_, index) => ({
-    length: 250,
-    offset: 250 * index,
-    index,
-  })}
-/>
+          data={products}
+          keyExtractor={(item, index) => {
+            return item.id.toString();
+          }}
+          numColumns={2}
+          renderItem={({ item, index }) => {
+            if (!item || typeof item !== "object") {
+              console.warn("Invalid product item:", item);
+              return null;
+            }
+            return <ProductCard product={item} />;
+          }}
+          contentContainerStyle={styles.list}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            loading && products.length > 0 ? <Loader /> : null
+          }
+          initialNumToRender={10}
+          removeClippedSubviews={true}
+          getItemLayout={(_, index) => ({
+            length: 250,
+            offset: 250 * index,
+            index,
+          })}
+        />
       )}
     </SafeAreaView>
   );
@@ -111,5 +118,16 @@ const styles = StyleSheet.create({
   },
   loader: {
     marginTop: 20,
+  },
+  noProductContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 40,
+  },
+  noProductText: {
+    fontSize: 18,
+    color: "#FF5722",
+    fontWeight: "600",
   },
 });
